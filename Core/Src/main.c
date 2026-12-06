@@ -25,6 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "usart.h"
+#include "key.h"
 #include <stdio.h>
 /* USER CODE END Includes */
 
@@ -97,6 +98,10 @@ int main(void)
   /* Initialize LED states opposite so the two LEDs blink alternately */
   HAL_GPIO_WritePin(led0_GPIO_Port, led0_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(led1_GPIO_Port, led1_Pin, GPIO_PIN_RESET);
+  /* 10 ms TIM14 interrupt scans PA3/PA5/PA6 keys */
+  Key_Init();
+  MX_TIM14_Init();
+  HAL_TIM_Base_Start_IT(&htim14);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -108,6 +113,24 @@ int main(void)
     /* USER CODE BEGIN 3 */
     uint32_t adc_raw;
     uint32_t adc_mv;
+    uint8_t  key;
+
+    /* Report the key latched by the 10 ms scan (KEY_NONE if no new press) */
+    key = Key_GetValue();
+    switch (key)
+    {
+      case KEY_POWER:
+        printf("KEY=POWER\r\n");
+        break;
+      case KEY_SENS:
+        printf("KEY=SENS\r\n");
+        break;
+      case KEY_RESET:
+        printf("KEY=RESET\r\n");
+        break;
+      default:
+        break;
+    }
 
     /* Sample PA4 (ADC1_IN4) with 8-point moving average, report code + mV */
     adc_raw = ADC1_ReadFiltered();
@@ -159,6 +182,17 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/**
+  * @brief  Periodic timer callback: run the key scan every 10 ms.
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM14)
+  {
+    Key_Scan10ms();
+  }
+}
 
 /* USER CODE END 4 */
 

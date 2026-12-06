@@ -22,6 +22,7 @@
 #include "stm32c0xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "tim.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -141,5 +142,13 @@ void SysTick_Handler(void)
 /******************************************************************************/
 
 /* USER CODE BEGIN 1 */
+
+/**
+  * @brief  This function handles TIM14 global interrupt (10 ms key scan tick).
+  */
+void TIM14_IRQHandler(void)
+{
+  HAL_TIM_IRQHandler(&htim14);
+}
 
 /* USER CODE END 1 */
