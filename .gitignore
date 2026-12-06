@@ -1,0 +1,9 @@
+# Keil MDK build output
+MDK-ARM/W600/
+MDK-ARM/build.log
+MDK-ARM/flash.log
+MDK-ARM/JLinkLog.txt
+MDK-ARM/JLinkSettings.ini
+
+# Keil per-user GUI layout
+*.uvguix.*
