@@ -36,7 +36,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* Battery voltage divider on PA0: pin voltage = VBAT * 1/4 */
+#define RES_UP   30000U
+#define RES_DOWN 10000U
+#define VBAT_DIVIDER_RATIO ((RES_UP + RES_DOWN) / RES_DOWN)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -113,6 +116,8 @@ int main(void)
     /* USER CODE BEGIN 3 */
     uint32_t adc_raw;
     uint32_t adc_mv;
+    uint32_t vbat_raw;
+    uint32_t vbat_mv;
     uint8_t  key;
 
     /* Report the key latched by the 10 ms scan (KEY_NONE if no new press) */
@@ -120,7 +125,9 @@ int main(void)
     switch (key)
     {
       case KEY_POWER:
-        printf("KEY=POWER\r\n");
+        /* POWER key: raise PA2 (PW_EN) and keep it latched high */
+        HAL_GPIO_WritePin(PW_EN_GPIO_Port, PW_EN_Pin, GPIO_PIN_SET);
+        printf("KEY=POWER  PW_EN=HIGH\r\n");
         break;
       case KEY_SENS:
         printf("KEY=SENS\r\n");
@@ -132,10 +139,15 @@ int main(void)
         break;
     }
 
-    /* Sample PA4 (ADC1_IN4) with 8-point moving average, report code + mV */
+    /* Sample PA4 (ADC1_IN4) with burst averaging, report code + mV */
     adc_raw = ADC1_ReadFiltered();
     adc_mv  = (adc_raw * 3300U + 2047U) / 4095U;
     printf("ADC=%4lu  %4lu mV\r\n", adc_raw, adc_mv);
+
+    /* Sample PA0 (ADC1_IN0) battery sense, report code + battery mV (1:4 divider) */
+    vbat_raw = ADC1_ReadBatteryRaw();
+    vbat_mv  = (vbat_raw * (3300U * VBAT_DIVIDER_RATIO) + 2047U) / 4095U;
+    printf("VBAT=%4lu  %5lu mV\r\n", vbat_raw, vbat_mv);
 
     /* Alternate blink: LED0 and LED1 flash in opposite phases, 500 ms each */
     HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
