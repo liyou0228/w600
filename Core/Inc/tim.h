@@ -35,7 +35,7 @@ extern "C" {
 extern TIM_HandleTypeDef htim1;
 
 /* USER CODE BEGIN Private defines */
-
+extern TIM_HandleTypeDef htim14;
 /* USER CODE END Private defines */
 
 void MX_TIM1_Init(void);
@@ -43,8 +43,7 @@ void MX_TIM1_Init(void);
 void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
 
 /* USER CODE BEGIN Prototypes */
-void PWM_SetFrequency(uint32_t freq_hz);
-void PWM_SetDuty(uint8_t duty_pct);
+void MX_TIM14_Init(void);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

@@ -21,15 +21,14 @@
 #include "tim.h"
 
 /* USER CODE BEGIN 0 */
+#include "operation.h"
 
-/* PWM output on PA1 (TIM1_CH2), TIM1 kernel clock = 48 MHz */
-#define PWM_TIM_CLK_HZ    48000000U
-#define PWM_TIM_PERIOD_MAX 65536U
+/* 10 ms time base for key scanning (TIM14, APB timer clock = 48 MHz) */
+#define KEY_TIM_CLK_HZ   48000000U
+#define KEY_TIM_PSC      (KEY_TIM_CLK_HZ / 1000000U)          /* 1 MHz counter */
+#define KEY_TIM_PERIOD   (1000000U / 100U - 1U)               /* 100 Hz -> 10 ms */
 
-static uint32_t pwm_freq_hz  = 12000U;   /* default 12 kHz */
-static uint8_t  pwm_duty_pct = 70U;      /* default 70 %   */
-
-static void PWM_Apply(void);
+TIM_HandleTypeDef htim14;
 
 /* USER CODE END 0 */
 
@@ -122,7 +121,7 @@ void MX_TIM1_Init(void)
     {
       Error_Handler();
     }
-    PWM_Apply();
+    PWM_Init();
     if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2) != HAL_OK)
     {
       Error_Handler();
@@ -146,6 +145,14 @@ void HAL_TIM_Base_MspInit(TIM_HandleTypeDef* tim_baseHandle)
   /* USER CODE BEGIN TIM1_MspInit 1 */
 
   /* USER CODE END TIM1_MspInit 1 */
+  }
+  /* 10 ms key-scan time base */
+  if (tim_baseHandle->Instance == TIM14)
+  {
+    __HAL_RCC_TIM14_CLK_ENABLE();
+
+    HAL_NVIC_SetPriority(TIM14_IRQn, 1U, 0U);
+    HAL_NVIC_EnableIRQ(TIM14_IRQn);
   }
 }
 void HAL_TIM_MspPostInit(TIM_HandleTypeDef* timHandle)
@@ -194,58 +201,29 @@ void HAL_TIM_Base_MspDeInit(TIM_HandleTypeDef* tim_baseHandle)
 
 /* USER CODE BEGIN 1 */
 
-/* Recalculate prescaler/auto-reload from the requested frequency and apply duty */
-static void PWM_Apply(void)
-{
-  uint32_t psc    = 0U;
-  uint32_t period = PWM_TIM_CLK_HZ / pwm_freq_hz;
-
-  if (period == 0U)
-  {
-    period = 1U;
-  }
-  while (period > PWM_TIM_PERIOD_MAX)
-  {
-    psc++;
-    period = PWM_TIM_CLK_HZ / (pwm_freq_hz * (psc + 1U));
-  }
-
-  __HAL_TIM_SET_PRESCALER(&htim1, psc);
-  __HAL_TIM_SET_AUTORELOAD(&htim1, period - 1U);
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, (period * pwm_duty_pct) / 100U);
-
-  /* Force an update so PSC/ARR take effect immediately */
-  htim1.Instance->EGR = TIM_EGR_UG;
-  __HAL_TIM_CLEAR_FLAG(&htim1, TIM_FLAG_UPDATE);
-}
-
 /**
-  * @brief  Set PWM output frequency on PA1 (TIM1_CH2).
-  * @param  freq_hz: target frequency in Hz (1 Hz .. PWM_TIM_CLK_HZ)
+  * @brief  Configure TIM14 as a 10 ms periodic interrupt source (key scanning).
   */
-void PWM_SetFrequency(uint32_t freq_hz)
+void MX_TIM14_Init(void)
 {
-  if (freq_hz == 0U)
-  {
-    return;
-  }
-  pwm_freq_hz = freq_hz;
-  PWM_Apply();
-}
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
 
-/**
-  * @brief  Set PWM duty cycle on PA1 (TIM1_CH2), current frequency is kept.
-  * @param  duty_pct: duty cycle in percent (0 .. 100)
-  */
-void PWM_SetDuty(uint8_t duty_pct)
-{
-  if (duty_pct > 100U)
+  htim14.Instance = TIM14;
+  htim14.Init.Prescaler = KEY_TIM_PSC - 1U;
+  htim14.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim14.Init.Period = KEY_TIM_PERIOD;
+  htim14.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim14.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim14) != HAL_OK)
   {
-    duty_pct = 100U;
+    Error_Handler();
   }
-  pwm_duty_pct = duty_pct;
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2,
-                        (((uint32_t)htim1.Instance->ARR + 1U) * pwm_duty_pct) / 100U);
+
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim14, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
 }
 
 /* USER CODE END 1 */
