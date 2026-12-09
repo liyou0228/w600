@@ -21,15 +21,7 @@
 #include "tim.h"
 
 /* USER CODE BEGIN 0 */
-
-/* PWM output on PA1 (TIM1_CH2), TIM1 kernel clock = 48 MHz */
-#define PWM_TIM_CLK_HZ    48000000U
-#define PWM_TIM_PERIOD_MAX 65536U
-
-static uint32_t pwm_freq_hz  = 12000U;   /* default 12 kHz */
-static uint8_t  pwm_duty_pct = 70U;      /* default 70 %   */
-
-static void PWM_Apply(void);
+#include "operation.h"
 
 /* 10 ms time base for key scanning (TIM14, APB timer clock = 48 MHz) */
 #define KEY_TIM_CLK_HZ   48000000U
@@ -129,7 +121,7 @@ void MX_TIM1_Init(void)
     {
       Error_Handler();
     }
-    PWM_Apply();
+    PWM_Init();
     if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2) != HAL_OK)
     {
       Error_Handler();
@@ -208,60 +200,6 @@ void HAL_TIM_Base_MspDeInit(TIM_HandleTypeDef* tim_baseHandle)
 }
 
 /* USER CODE BEGIN 1 */
-
-/* Recalculate prescaler/auto-reload from the requested frequency and apply duty */
-static void PWM_Apply(void)
-{
-  uint32_t psc    = 0U;
-  uint32_t period = PWM_TIM_CLK_HZ / pwm_freq_hz;
-
-  if (period == 0U)
-  {
-    period = 1U;
-  }
-  while (period > PWM_TIM_PERIOD_MAX)
-  {
-    psc++;
-    period = PWM_TIM_CLK_HZ / (pwm_freq_hz * (psc + 1U));
-  }
-
-  __HAL_TIM_SET_PRESCALER(&htim1, psc);
-  __HAL_TIM_SET_AUTORELOAD(&htim1, period - 1U);
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, (period * pwm_duty_pct) / 100U);
-
-  /* Force an update so PSC/ARR take effect immediately */
-  htim1.Instance->EGR = TIM_EGR_UG;
-  __HAL_TIM_CLEAR_FLAG(&htim1, TIM_FLAG_UPDATE);
-}
-
-/**
-  * @brief  Set PWM output frequency on PA1 (TIM1_CH2).
-  * @param  freq_hz: target frequency in Hz (1 Hz .. PWM_TIM_CLK_HZ)
-  */
-void PWM_SetFrequency(uint32_t freq_hz)
-{
-  if (freq_hz == 0U)
-  {
-    return;
-  }
-  pwm_freq_hz = freq_hz;
-  PWM_Apply();
-}
-
-/**
-  * @brief  Set PWM duty cycle on PA1 (TIM1_CH2), current frequency is kept.
-  * @param  duty_pct: duty cycle in percent (0 .. 100)
-  */
-void PWM_SetDuty(uint8_t duty_pct)
-{
-  if (duty_pct > 100U)
-  {
-    duty_pct = 100U;
-  }
-  pwm_duty_pct = duty_pct;
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2,
-                        (((uint32_t)htim1.Instance->ARR + 1U) * pwm_duty_pct) / 100U);
-}
 
 /**
   * @brief  Configure TIM14 as a 10 ms periodic interrupt source (key scanning).

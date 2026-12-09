@@ -77,3 +77,29 @@ uint8_t Key_GetValue(void)
   key_event = KEY_NONE;
   return value;
 }
+
+void Key_handle(void)
+{
+    uint8_t  key;
+
+    /* Report the key latched by the 10 ms scan (KEY_NONE if no new press) */
+    key = Key_GetValue();
+    switch (key)
+    {
+      case KEY_POWER:
+        /* POWER key: raise PA2 (PW_EN) and keep it latched high */
+        HAL_GPIO_WritePin(PW_EN_GPIO_Port, PW_EN_Pin, GPIO_PIN_SET);
+        printf("KEY=POWER  PW_EN=HIGH\r\n");
+        break;
+      case KEY_SENS:
+        printf("KEY=SENS\r\n");
+        break;
+      case KEY_RESET:
+        printf("KEY=RESET\r\n");
+        break;
+      default:
+        break;
+    }
+
+
+}

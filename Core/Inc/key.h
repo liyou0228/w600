@@ -25,6 +25,9 @@ extern "C" {
 void Key_Init(void);
 void Key_Scan10ms(void);
 uint8_t Key_GetValue(void);
+void Key_handle(void);
+
+
 
 #ifdef __cplusplus
 }
