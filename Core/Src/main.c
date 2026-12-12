@@ -37,9 +37,6 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 /* Battery voltage divider on PA0: pin voltage = VBAT * 1/4 */
-#define RES_UP   10000U
-#define RES_DOWN 10000U
-#define VBAT_DIVIDER_RATIO ((RES_UP + RES_DOWN) / RES_DOWN)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -118,10 +115,6 @@ int main(void)
     Key_handle();
     
     Ope_handle();
-
-    /* Alternate blink: LED0 and LED1 flash in opposite phases, 500 ms each */
-    // HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
-    // HAL_GPIO_TogglePin(led1_GPIO_Port, led1_Pin);
   }
   /* USER CODE END 3 */
 }

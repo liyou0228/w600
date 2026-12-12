@@ -20,12 +20,16 @@
 #define PA4_SAMPLE_PERIOD_MS   200U
 #define PA0_SAMPLE_PERIOD_MS   30000U
 
-/* Sampling state machine */
+/* LED blink period */
+#define LED_BLINK_PERIOD_MS    1000U
+
+/* Operation state machine */
 typedef enum
 {
   OPE_STATE_WAIT = 0,
   OPE_STATE_SAMPLE_PA4,
-  OPE_STATE_SAMPLE_PA0
+  OPE_STATE_SAMPLE_PA0,
+  OPE_STATE_LED_TOGGLE
 } Ope_State;
 
 void Ope_handle(void)
@@ -33,6 +37,7 @@ void Ope_handle(void)
     static Ope_State state = OPE_STATE_WAIT;
     static uint32_t pa4_last_ms = 0U;
     static uint32_t pa0_last_ms = 0U;
+    static uint32_t led_last_ms = 0U;
     uint32_t adc_raw;
     uint32_t vbat_raw;
     uint32_t now = HAL_GetTick();
@@ -59,6 +64,18 @@ void Ope_handle(void)
           pa0_last_ms = now;
           state = OPE_STATE_SAMPLE_PA0;
         }
+        else if ((now - led_last_ms) >= LED_BLINK_PERIOD_MS)
+        {
+          led_last_ms = now;
+          state = OPE_STATE_LED_TOGGLE;
+        }
+        break;
+
+      case OPE_STATE_LED_TOGGLE:
+        /* Alternate blink: LED0 and LED1 in opposite phases, 1 s each */
+        HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
+        HAL_GPIO_TogglePin(led1_GPIO_Port, led1_Pin);
+        state = OPE_STATE_WAIT;
         break;
 
       case OPE_STATE_SAMPLE_PA4:

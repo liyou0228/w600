@@ -61,7 +61,7 @@ void Error_Handler(void);
 #define PW_EN_GPIO_Port GPIOA
 #define led1_Pin GPIO_PIN_7
 #define led1_GPIO_Port GPIOA
-#define led0_Pin GPIO_PIN_8
+#define led0_Pin GPIO_PIN_11
 #define led0_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
