@@ -18,12 +18,6 @@ extern "C" {
 
 void Ope_handle(void);
 
-/* PWM output on PA1 (TIM1_CH2) */
-void PWM_Init(void);
-void PWM_SetFrequency(uint32_t freq_hz);
-void PWM_SetDuty(uint8_t duty_pct);
-
-
 #ifdef __cplusplus
 }
 #endif
