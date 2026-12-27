@@ -36,69 +36,20 @@ typedef enum
   OPE_STATE_LED_TOGGLE
 } Ope_State;
 
-void Ope_handle(void)
+
+uint16_t Meas_bat(void)
 {
-    static Ope_State state = OPE_STATE_WAIT;
-    static uint32_t pa4_last_ms = 0U;
-    static uint32_t pa0_last_ms = 0U;
-    static uint32_t led_last_ms = 0U;
-    uint32_t adc_raw;
-    uint32_t vbat_raw;
-    uint32_t now = HAL_GetTick();
-
-    if (pwm_configured == 0U)
-    {
-      PWM_SetFrequency(s.pwm_freq_hz);
-      PWM_SetDuty(s.pwm_duty);
-      printf("PWM=%luHz  %u%%\r\n",s.pwm_freq_hz, s.pwm_duty);
-      pwm_configured = 1U;
-    }
-
-    switch (state)
-    {
-      case OPE_STATE_WAIT:
-        if ((now - pa4_last_ms) >= PA4_SAMPLE_PERIOD_MS)
-        {
-          pa4_last_ms = now;
-          state = OPE_STATE_SAMPLE_PA4;
-        }
-        else if ((now - pa0_last_ms) >= PA0_SAMPLE_PERIOD_MS)
-        {
-          pa0_last_ms = now;
-          state = OPE_STATE_SAMPLE_PA0;
-        }
-        else if ((now - led_last_ms) >= LED_BLINK_PERIOD_MS)
-        {
-          led_last_ms = now;
-          state = OPE_STATE_LED_TOGGLE;
-        }
-        break;
-
-      case OPE_STATE_LED_TOGGLE:
-        /* Alternate blink: LED0 and LED1 in opposite phases, 1 s each */
-        HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
-        HAL_GPIO_TogglePin(led1_GPIO_Port, led1_Pin);
-        state = OPE_STATE_WAIT;
-        break;
-
-      case OPE_STATE_SAMPLE_PA4:
-        adc_raw = ADC1_ReadFiltered();
-        printf("ADC=%4lu  %4lu mV\r\n", adc_raw, (adc_raw * 3300U + 2047U) / 4095U);
-        state = OPE_STATE_WAIT;
-        break;
-
-      case OPE_STATE_SAMPLE_PA0:
-        vbat_raw = ADC1_ReadBatteryRaw();
-        printf("-------------VBAT=%4lu  %5lu mV\r\n", vbat_raw,
-               (vbat_raw * (3300U * VBAT_DIVIDER_RATIO) + 2047U) / 4095U);
-        state = OPE_STATE_WAIT;
-        break;
-
-      default:
-        state = OPE_STATE_WAIT;
-        break;
-    }
+  uint16_t Bat_mv = 0;
+  Bat_mv = ADC1_ReadBatteryRaw();     //ad count
+  return (Bat_mv * 3300U * VBAT_DIVIDER_RATIO / 4096U);   // battery voltage mv
 }
+
+uint16_t Meas_pa4(void)
+{
+  return (ADC1_ReadFiltered() * 3300U / 4096U);   // battery voltage mv
+}
+
+
 
 uint8_t AutoCali_Op(uint16_t ad)
 {
@@ -138,5 +89,73 @@ uint8_t AutoCali_Op(uint16_t ad)
 
   return 0;
 }
+
+void Ope_handle(void)
+{
+    static Ope_State state = OPE_STATE_WAIT;
+    static uint32_t pa4_last_ms = 0U;
+    static uint32_t pa0_last_ms = 0U;
+    static uint32_t led_last_ms = 0U;
+    uint32_t now = HAL_GetTick();
+
+    if (s.AutoCali_Flag == 0U)//calibration mode
+    {
+      s.AutoCali_Flag = AutoCali_Op(Meas_pa4());
+      if(s.AutoCali_Flag == 1U)
+      {
+        printf("PWM=%luHz  %u%%\r\n",s.pwm_freq_hz, s.pwm_duty);
+        printf("Calibration completed\r\n");
+      }
+       state = OPE_STATE_WAIT;
+    }
+    else
+    {
+      switch (state)
+      {
+        case OPE_STATE_WAIT:
+          if ((now - pa4_last_ms) >= PA4_SAMPLE_PERIOD_MS)
+          {
+            pa4_last_ms = now;
+            state = OPE_STATE_SAMPLE_PA4;
+          }
+          else if ((now - pa0_last_ms) >= PA0_SAMPLE_PERIOD_MS)
+          {
+            pa0_last_ms = now;
+            state = OPE_STATE_SAMPLE_PA0;
+          }
+          else if ((now - led_last_ms) >= LED_BLINK_PERIOD_MS)
+          {
+            led_last_ms = now;
+            state = OPE_STATE_LED_TOGGLE;
+          }
+          break;
+
+        case OPE_STATE_LED_TOGGLE:
+          /* Alternate blink: LED0 and LED1 in opposite phases, 1 s each */
+          HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
+          HAL_GPIO_TogglePin(led1_GPIO_Port, led1_Pin);
+          state = OPE_STATE_WAIT;
+          break;
+
+        case OPE_STATE_SAMPLE_PA4:
+          s.meas_mv = Meas_pa4();
+          printf("Meas_Vol= %4lu mV\r\n", s.meas_mv);
+          state = OPE_STATE_WAIT;
+          break;
+
+        case OPE_STATE_SAMPLE_PA0:
+          s.bat_mv = Meas_bat();
+          printf("VBAT= %5lu mV\r\n", s.bat_mv);
+          state = OPE_STATE_WAIT;
+          break;
+
+        default:
+          state = OPE_STATE_WAIT;
+          break;
+      }
+    }
+}
+
+
 
 /*end*/
