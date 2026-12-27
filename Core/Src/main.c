@@ -58,7 +58,13 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+Sys_Param_t s = {
+    .pwm_freq_hz = 15000U,   /* must match pwm_freq_hz[0] */
+    .pwm_duty = 30U,         /* must match pwm_duty_pct[0] */
+    .bat_mv = 0,
+    .meas_mv = 0,
+    .AutoCali_Flag = 0,
+};
 /* USER CODE END 0 */
 
 /**

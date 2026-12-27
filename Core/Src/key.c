@@ -10,6 +10,7 @@
 
 #include "key.h"
 #include "tim.h"
+#include "gpio.h"
 #include <stdio.h>
 
 
@@ -23,7 +24,7 @@ static uint8_t key_counters[KEY_COUNT];        /* debounce counters            *
 static uint8_t key_pressed[KEY_COUNT];         /* debounced state, 1 = down    */
 static volatile uint8_t key_event = KEY_NONE;  /* last pressed key, read/clear */
 
-uint8_t pwm_cnt = 0U;
+
 
 
 
@@ -104,6 +105,8 @@ void Key_handle(void)
         {
           pwm_config_index = 0U;
         }
+        s.pwm_freq_hz = pwm_freq_hz[pwm_config_index];//updated frequency
+        s.pwm_duty = pwm_duty_pct[pwm_config_index];//updated duty
         pwm_configured = 0U;
 //        PWM_SetFrequency(pwm_freq_hz[pwm_config_index]);
  //       PWM_SetDuty(pwm_duty_pct[pwm_config_index]);

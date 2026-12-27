@@ -9,6 +9,7 @@
 #include "operation.h"
 #include "adc.h"
 #include "tim.h"
+#include "gpio.h"
 #include <stdio.h>
 
 /* Battery voltage divider on PA0: pin voltage = VBAT * 1/4 */
@@ -23,6 +24,9 @@
 /* LED blink period */
 #define LED_BLINK_PERIOD_MS    1000U
 
+
+#define CAL_AD_MAX     2050     //mv
+#define CAL_AD_MIN     1950    //mV
 /* Operation state machine */
 typedef enum
 {
@@ -44,10 +48,9 @@ void Ope_handle(void)
 
     if (pwm_configured == 0U)
     {
-      PWM_SetFrequency(pwm_freq_hz[pwm_config_index]);
-      PWM_SetDuty(pwm_duty_pct[pwm_config_index]);
-      printf("PWM=%luHz  %u%%\r\n",
-             pwm_freq_hz[pwm_config_index], pwm_duty_pct[pwm_config_index]);
+      PWM_SetFrequency(s.pwm_freq_hz);
+      PWM_SetDuty(s.pwm_duty);
+      printf("PWM=%luHz  %u%%\r\n",s.pwm_freq_hz, s.pwm_duty);
       pwm_configured = 1U;
     }
 
@@ -97,3 +100,43 @@ void Ope_handle(void)
     }
 }
 
+uint8_t AutoCali_Op(uint16_t ad)
+{
+  static uint8_t icount = 0;
+
+  if((ad <= CAL_AD_MAX)&&(ad >= CAL_AD_MIN))
+  {
+    icount++;
+    if(icount >= 3)
+    {   
+        icount = 0;
+        return 1;//calibration completed
+    }
+  }
+  else
+  {
+    icount = 0;
+    if(ad > CAL_AD_MAX)
+    {
+      s.pwm_freq_hz -= 100U;
+      if(s.pwm_freq_hz < 1000U)
+      {
+        s.pwm_freq_hz = 25000U;
+      }
+    }
+    if(ad < CAL_AD_MIN)
+    {
+      s.pwm_freq_hz += 100U;
+      if(s.pwm_freq_hz > 25000U)
+      {
+        s.pwm_freq_hz = 1000U;
+      }
+    }
+    PWM_SetFrequency(s.pwm_freq_hz);
+
+  }
+
+  return 0;
+}
+
+/*end*/
