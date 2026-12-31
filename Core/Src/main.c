@@ -59,8 +59,8 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 Sys_Param_t s = {
-    .pwm_freq_hz = 15000U,   /* must match pwm_freq_hz[0] */
-    .pwm_duty = 30U,         /* must match pwm_duty_pct[0] */
+    .pwm_freq_hz = 1280U,   /* must match pwm_freq_hz[0] */
+    .pwm_duty = 5U,         /* must match pwm_duty_pct[0] */
     .bat_mv = 0,
     .meas_mv = 0,
     .AutoCali_Flag = 0,
@@ -109,7 +109,8 @@ int main(void)
   MX_TIM14_Init();
   HAL_TIM_Base_Start_IT(&htim14);
   /* USER CODE END 2 */
-
+  PWM_Inito();
+  
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)

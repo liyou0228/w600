@@ -15,7 +15,7 @@ extern "C" {
 #endif
 
 #include "main.h"
-
+void PWM_Inito(void);
 void Ope_handle(void);
 
 #ifdef __cplusplus

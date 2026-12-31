@@ -49,6 +49,12 @@ uint16_t Meas_pa4(void)
   return (ADC1_ReadFiltered() * 3300U / 4096U);   // battery voltage mv
 }
 
+void PWM_Inito(void)
+{
+  PWM_Init();
+  PWM_SetFrequency(s.pwm_freq_hz);
+  PWM_SetDuty(s.pwm_duty);  
+}
 
 
 uint8_t AutoCali_Op(uint16_t ad)
@@ -69,21 +75,21 @@ uint8_t AutoCali_Op(uint16_t ad)
     icount = 0;
     if(ad > CAL_AD_MAX)
     {
-      s.pwm_freq_hz -= 100U;
-      if(s.pwm_freq_hz < 1000U)
+      s.pwm_duty -= 1U;
+      if(s.pwm_duty <= 0U)
       {
-        s.pwm_freq_hz = 25000U;
+        s.pwm_duty = 100U;
       }
     }
     if(ad < CAL_AD_MIN)
     {
-      s.pwm_freq_hz += 100U;
-      if(s.pwm_freq_hz > 25000U)
+      s.pwm_duty += 1U;
+      if(s.pwm_duty >= 100U)
       {
-        s.pwm_freq_hz = 1000U;
+        s.pwm_duty = 1U;
       }
     }
-    PWM_SetFrequency(s.pwm_freq_hz);
+    PWM_SetDuty(s.pwm_duty);  
 
   }
 
