@@ -72,6 +72,8 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+  HAL_GPIO_WritePin(GPIOA, PW_EN_Pin, GPIO_PIN_SET);
+  
 }
 
 /* USER CODE BEGIN 2 */

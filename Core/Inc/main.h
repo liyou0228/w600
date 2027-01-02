@@ -28,9 +28,21 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32c0xx_hal.h"
-
+#include "operation.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+
+#include <stdint.h>
+
+typedef struct {
+    uint32_t pwm_freq_hz;     /* PWM 频率，单位 Hz */
+    uint8_t pwm_duty;         /* 占空比，0 ~ 100% */
+    uint16_t bat_mv;          /* 电池电压，单位 mV（0 ~ 65.535 V）*/
+    uint16_t meas_mv;         /* 测量电压，单位 mV */
+    uint8_t  AutoCali_Flag;
+} Sys_Param_t;        //系统参数
+
+extern Sys_Param_t s;
 
 /* USER CODE END Includes */
 
@@ -57,12 +69,7 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define PW_EN_Pin GPIO_PIN_2
-#define PW_EN_GPIO_Port GPIOA
-#define led1_Pin GPIO_PIN_7
-#define led1_GPIO_Port GPIOA
-#define led0_Pin GPIO_PIN_8
-#define led0_GPIO_Port GPIOA
+
 
 /* USER CODE BEGIN Private defines */
 

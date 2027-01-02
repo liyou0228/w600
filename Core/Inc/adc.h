@@ -43,6 +43,7 @@ void MX_ADC1_Init(void);
 /* USER CODE BEGIN Prototypes */
 uint16_t ADC1_ReadRaw(void);
 uint16_t ADC1_ReadFiltered(void);
+uint16_t ADC1_ReadBatteryRaw(void);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

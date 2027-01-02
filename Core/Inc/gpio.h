@@ -29,7 +29,12 @@ extern "C" {
 #include "main.h"
 
 /* USER CODE BEGIN Includes */
-
+#define PW_EN_Pin GPIO_PIN_2
+#define PW_EN_GPIO_Port GPIOA
+#define led1_Pin GPIO_PIN_7
+#define led1_GPIO_Port GPIOA
+#define led0_Pin GPIO_PIN_11
+#define led0_GPIO_Port GPIOA
 /* USER CODE END Includes */
 
 /* USER CODE BEGIN Private defines */

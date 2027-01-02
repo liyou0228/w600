@@ -420,6 +420,16 @@
               <FilePath>../Core/Src/usart.c</FilePath>
             </File>
             <File>
+              <FileName>key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Core/Src/key.c</FilePath>
+            </File>
+            <File>
+              <FileName>operation.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Core/Src/operation.c</FilePath>
+            </File>
+            <File>
               <FileName>stm32c0xx_it.c</FileName>
               <FileType>1</FileType>
               <FilePath>../Core/Src/stm32c0xx_it.c</FilePath>

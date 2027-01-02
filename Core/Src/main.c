@@ -25,6 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "usart.h"
+#include "key.h"
 #include <stdio.h>
 /* USER CODE END Includes */
 
@@ -35,7 +36,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* Battery voltage divider on PA0: pin voltage = VBAT * 1/4 */
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -57,7 +58,13 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+Sys_Param_t s = {
+    .pwm_freq_hz = 1280U,   /* must match pwm_freq_hz[0] */
+    .pwm_duty = 5U,         /* must match pwm_duty_pct[0] */
+    .bat_mv = 0,
+    .meas_mv = 0,
+    .AutoCali_Flag = 0,
+};
 /* USER CODE END 0 */
 
 /**
@@ -97,8 +104,13 @@ int main(void)
   /* Initialize LED states opposite so the two LEDs blink alternately */
   HAL_GPIO_WritePin(led0_GPIO_Port, led0_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(led1_GPIO_Port, led1_Pin, GPIO_PIN_RESET);
+  /* 10 ms TIM14 interrupt scans PA3/PA5/PA6 keys */
+  Key_Init();
+  MX_TIM14_Init();
+  HAL_TIM_Base_Start_IT(&htim14);
   /* USER CODE END 2 */
-
+  PWM_Inito();
+  
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
@@ -106,18 +118,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint32_t adc_raw;
-    uint32_t adc_mv;
 
-    /* Sample PA4 (ADC1_IN4) with 8-point moving average, report code + mV */
-    adc_raw = ADC1_ReadFiltered();
-    adc_mv  = (adc_raw * 3300U + 2047U) / 4095U;
-    printf("ADC=%4lu  %4lu mV\r\n", adc_raw, adc_mv);
-
-    /* Alternate blink: LED0 and LED1 flash in opposite phases, 500 ms each */
-    HAL_GPIO_TogglePin(led0_GPIO_Port, led0_Pin);
-    HAL_GPIO_TogglePin(led1_GPIO_Port, led1_Pin);
-    HAL_Delay(500);
+    Key_handle();
+    
+    Ope_handle();
   }
   /* USER CODE END 3 */
 }
@@ -159,6 +163,17 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/**
+  * @brief  Periodic timer callback: run the key scan every 10 ms.
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM14)
+  {
+    Key_Scan10ms();
+  }
+}
 
 /* USER CODE END 4 */
 
